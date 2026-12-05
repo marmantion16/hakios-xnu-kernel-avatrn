@@ -116,10 +116,13 @@ def payload_entries(data):
 # ---- the boot image -------------------------------------------------------------------------------------------------
 
 def boot_image_parts(data):
-    """(header version, the kernel's bytes) of an Android boot image, version 0 to 2."""
+    """(header version, the kernel's bytes) of an Android boot image, version 0 to 4."""
     if data[:8] != b'ANDROID!':
         die('not an Android boot image')
     kernel_size, = struct.unpack_from('<I', data, 8)
+    version, = struct.unpack_from('<I', data, 40)
+    if version in (3, 4):                                 # versions 3 and 4: no page field, pages of 4096
+        return version, data[4096:4096 + kernel_size]
     page, version = struct.unpack_from('<II', data, 36)
     if version not in (0, 1, 2) or page == 0:
         die(f'a boot image of header version {version}, page {page}: only 0 to 2 are read here')

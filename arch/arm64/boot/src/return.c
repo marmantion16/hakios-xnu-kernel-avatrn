@@ -6,6 +6,12 @@ reboot(void)
 {
 	hc_take_back("before the reset");
 	flush_log();
+#ifdef LOADER_HOLD
+	print("LOADER_HOLD: would reset here; holding with the screen as it is\n");
+	for (;;) {      /* (no watchdog pets: if it was armed, its bite ends this in 30 s) */
+		BS->stall(100000);
+	}
+#endif
 	ST->rt->reset_system(0 /* EfiResetCold */, 0, 0, NULL);
 	for (;;) {
 	}

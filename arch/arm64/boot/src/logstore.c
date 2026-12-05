@@ -106,7 +106,11 @@ static void hc_take_back(const char *when);
 static void
 write_logs(const char *klog, uint64_t klog_len)
 {
+#ifdef LOADER_HOLD
+	efi_block_io *bio = NULL;       /* debug build: nothing is written to the phone's storage */
+#else
 	efi_block_io *bio = find_log_partition();
+#endif
 
 
 	compose_logs(klog, klog_len);
