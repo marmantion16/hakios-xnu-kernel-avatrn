@@ -1,0 +1,80 @@
+/dts-v1/;
+
+// Motorola edge 2024. Started by tools/boards.py new from phone.dts.
+// Every value here is to be checked against the device before it is relied on (Documentation/porting.md).
+/ {
+	name = "avatrn";                        // what the loader puts in /chosen/darwin-board
+	description = "Motorola edge 2024";
+	soc = "sm7435";
+
+	// Nothing yet: a feature is listed once its driver has been seen to work on this board
+	// (Documentation/porting.md goes through them in the order to try).
+	features = <>;
+
+	// The panel: qcom,mdss_dsi_mot_tm_vtdr6115_655_1080x2400_dsc_144hz_vid ("mipi_mot_vid_tm_655_1080p_dsc_144hz")
+	backlight {
+		type = "soft";                  // "dcs" once soc.dtsi has the display clock offsets (porting.md step 1)
+		panel-mode = "video";
+		min = <1>;
+		max = <4095>;
+		bytes = <2>;
+		byte-order = "msb-first";
+	};
+
+	// The keys on the PMICs, for the feature "buttons-pmic": SPMI slave << 8 | the high byte of the
+	// peripheral's registers.
+	buttons {
+		pon = <0x013>;
+		pon-name = "the PMK8350's power-on block";
+		volume-up = <0x188>;
+		volume-up-name = "GPIO1 of the PM6450";
+	};
+
+	// The PMIC's real-time clock, read once at boot (rtc=0 leaves it alone): SPMI slave << 8 | the high byte
+	// of its RTC_RW block's registers.
+	rtc {
+		peripheral = <0x061>;
+		name = "the PMK8350's RTC";
+	};
+
+	// Bluetooth H4, feature "bluetooth-wcn-uart": only values the tree associates explicitly.
+	// Fill the remaining bluetooth keys from arch/arm64/boot/dts/_template/board.dts; clock votes and
+	// VRM resource names need the clock/power drivers. Inspect with bt=-1 first.
+	// bluetooth {
+		// sw-ctrl = <61>;
+	// };
+
+	// The touch controller's wiring, for a feature "touch-...": its reset and its interrupt are from the tree, and the serial engine it is on;
+	// the engine's clocks and votes, the bus's pins and the supplies are yours to fill in
+	// (arch/arm64/boot/dts/_template/board.dts says where each is).
+	// touch {
+		// serial-engine = <0x00a8c000>;
+		// interrupt = <65>;
+		// reset = <64>;
+		// coordinates = <17280 38400>;
+	// };
+
+	// The microphones' codec, for the feature "mic-wcd938x": its reset pin is from the tree.
+	mic {
+		codec-reset = <102>;
+	};
+
+	// What the loader needs of this phone (Documentation/porting.md step 3).
+	loader {
+		fb-base = <0xB8000000>;         // the loader's "display 1080 x 2400 at b8000000" (photo, 2026-12-04)
+	};
+
+	// Its UEFI: marmantion16/Mu-Silicium, branch avatrn (Platforms/Motorola/avatrnPkg); the build in firmware/avatrn/uefi/.
+	uefi {
+		fd-base = <0xA7100000>;         // avatrnPkg memory map "UEFI FD"; Resources/Configs/avatrn.toml
+		fd-size = <0x300000>;
+		header-version = <4>;           // Motorola's ABL rebooted on version 1 (fastboot boot, 2026-12-04)
+	};
+
+	// How bench and the tools start this phone.
+	boot {
+		fastboot-product = "avatrn";    // fastboot getvar product (2026-12-04)
+		cpus = <1>;                     // one core until SMP is seen to work here
+		bootargs = "backlight=0";       // nothing but the display first (Documentation/porting.md step 4)
+	};
+};
